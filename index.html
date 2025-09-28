@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quiz: Systemy Operacyjne i Pliki</title>
+    <title>Informatyka klasa 4</title>
     <!-- Ładowanie Tailwind CSS dla szybkiego i ładnego stylowania -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* Ustawienie czcionki Inter i przyjemnego tła */
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #e0f2fe; /* Bardzo jasny niebieski tło */
+            /* Radosny, jasny gradient w tle, idealny dla dzieci */
+            background: linear-gradient(135deg, #e0f2fe 0%, #fff7d0 100%); 
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -22,317 +23,530 @@
             width: 100%;
         }
         .question-card {
-            background-color: #ffffff;
-            border: 2px solid #0ea5e9; /* Cyjanowa ramka */
-            box-shadow: 0 15px 20px rgba(0, 0, 0, 0.1);
+            background-color: rgba(255, 255, 255, 0.95); /* Lekko przezroczyste białe tło */
+            backdrop-filter: blur(5px);
+            border: 2px solid #3b82f6; /* Niebieska ramka */
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
         }
         .answer-option {
             cursor: pointer;
             transition: all 0.2s;
+            display: flex;
+            align-items: center;
         }
         .answer-option:hover:not(.disabled) {
-            background-color: #f0f9ff; /* Bardzo jasny cyjanowy hover */
+            background-color: #f0f9ff; 
+        }
+        /* Style dla etykiet A, B, C, D */
+        .option-label {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #60a5fa; /* Niebieski */
+            color: white;
+            font-weight: bold;
+            border-radius: 50%;
+            margin-right: 12px;
+            flex-shrink: 0;
         }
         .correct {
-            background-color: #a7f3d0; /* Zielony dla poprawnej */
-            border-color: #10b981;
+            background-color: #a7f3d0 !important; /* Zielony dla poprawnej */
+            border-color: #10b981 !important;
             font-weight: bold;
         }
         .incorrect {
-            background-color: #fecaca; /* Czerwony dla niepoprawnej */
-            border-color: #ef4444;
+            background-color: #fecaca !important; /* Czerwony dla niepoprawnej */
+            border-color: #ef4444 !important;
         }
         .disabled {
             pointer-events: none;
-            opacity: 0.7; /* Lekkie przyciemnienie nieaktywnych opcji */
+            opacity: 0.8; 
         }
-        /* Usunięto styl dla .question-image */
+        .disabled .option-label {
+            background-color: #9ca3af; /* Szary dla nieaktywnych */
+        }
+        /* Ukrycie przycisku DALEJ w trybie Quizu Końcowego */
+        .hidden-in-final-mode {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
 
     <div id="quizApp" class="quiz-container">
         <h1 class="text-4xl font-extrabold text-center mb-6 text-gray-800">
-            Quiz: Systemy Operacyjne i Pliki
+            Informatyka klasa 4
         </h1>
         
-        <div id="quizContent">
+        <div id="modeSelection" class="p-6 bg-white rounded-xl shadow-lg mb-6 text-center border-t-4 border-yellow-500">
+            <h2 class="text-xl font-bold mb-4 text-gray-700">Wybierz Tryb Gry:</h2>
+            <div class="space-y-4 md:space-y-0 md:flex md:space-x-4">
+                <button onclick="startQuiz(false)" class="w-full py-3 px-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-150 shadow-md">
+                    Tryb Nauki (Natychmiastowa Weryfikacja)
+                </button>
+                <button onclick="startQuiz(true)" class="w-full py-3 px-4 bg-yellow-600 text-white font-semibold rounded-lg hover:bg-yellow-700 transition duration-150 shadow-md">
+                    10 Losowych Pytań (Wynik na Końcu)
+                </button>
+            </div>
+        </div>
+
+        <div id="quizContent" class="hidden">
             <!-- Pytania będą renderowane tutaj przez JavaScript -->
         </div>
 
         <div id="results" class="hidden mt-8 p-6 bg-white rounded-xl shadow-lg border-t-4 border-blue-500">
             <h2 class="text-2xl font-bold mb-4 text-gray-700">Twój Wynik Końcowy!</h2>
             <p id="scoreText" class="text-xl font-medium mb-4"></p>
-            <button onclick="restartQuiz()" class="w-full py-3 px-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-150">
-                Powtórz Quiz
+            <button onclick="showModeSelection()" class="w-full py-3 px-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-150">
+                Wybierz Nowy Tryb
             </button>
         </div>
     </div>
 
     <script>
-        // Dane quizu (Pytania i Odpowiedzi) - BEZ OBRAZKÓW
-        const quizData = [
+        // Dane quizu (Pytania i Odpowiedzi)
+        const ALL_QUIZ_DATA = [
+            // --- BUDOWA KOMPUTERA ---
             {
-                question: "Który z tych systemów operacyjnych jest najczęściej używany na komputerach PC w domach i szkołach?",
+                question: "Który element komputera jest nazywany jego **'mózgiem'** i wykonuje wszystkie polecenia?",
                 options: [
-                    "macOS",
-                    "Android",
-                    "Windows",
-                    "Linux"
+                    "Płyta główna",
+                    "Procesor (CPU)",
+                    "Karta graficzna",
+                    "Zasilacz"
                 ],
-                correctAnswer: "Windows",
-                feedback: "Prawidłowo! Windows jest globalnie najpopularniejszy na tradycyjnych komputerach."
+                correctAnswer: "Procesor (CPU)",
+                feedback: "Procesor (CPU) to jednostka centralna, która przetwarza informacje. Prawidłowo!"
             },
             {
-                question: "Który system operacyjny znajdziesz głównie w telefonach iPhone i tabletach iPad?",
+                question: "Na jakim urządzeniu są **trwale** zapisane wszystkie Twoje pliki, zdjęcia i programy?",
                 options: [
-                    "Android",
-                    "iOS",
-                    "Linux",
-                    "Windows"
+                    "Pamięć RAM",
+                    "Dysk SSD / HDD",
+                    "Monitor",
+                    "Karta graficzna"
                 ],
-                correctAnswer: "iOS",
-                feedback: "Zgadza się! iOS to system stworzony przez firmę Apple."
+                correctAnswer: "Dysk SSD / HDD",
+                feedback: "Pamięć masowa (SSD lub HDD) przechowuje pliki na stałe, nawet po wyłączeniu komputera."
             },
             {
-                question: "Czym jest **plik** w komputerze?",
+                question: "Jaki jest główny zadaniem **Pamięci RAM**?",
                 options: [
-                    "Mała szuflada na biurku",
-                    "Okno przeglądarki internetowej",
-                    "Pojedyncza informacja (dokument, zdjęcie, film) zapisana na dysku",
-                    "Kawałek sprzętu"
+                    "Przechowywanie danych tylko podczas pracy komputera (pamięć robocza)",
+                    "Zasilanie komputera",
+                    "Wyświetlanie obrazu na ekranie",
+                    "Sterowanie myszą i klawiaturą"
                 ],
-                correctAnswer: "Pojedyncza informacja (dokument, zdjęcie, film) zapisana na dysku",
-                feedback: "Plik to cyfrowa jednostka danych. Dobrze zapamiętane!"
+                correctAnswer: "Przechowywanie danych tylko podczas pracy komputera (pamięć robocza)",
+                feedback: "Pamięć RAM to 'stół roboczy' procesora. Kiedy wyłączasz komputer, dane z RAM znikają."
             },
             {
-                question: "Do czego służy **folder (katalog)**?",
+                question: "Który element łączy ze sobą i pozwala na komunikację wszystkim pozostałym częściom komputera (CPU, RAM, Karta Graficzna)?",
                 options: [
-                    "Do porządkowania i grupowania plików",
-                    "Do szybkiego pisania wiadomości",
-                    "Do oglądania filmów",
-                    "Do łączenia się z Internetem"
+                    "Zasilacz",
+                    "Płyta główna (Motherboard)",
+                    "Dysk SSD",
+                    "Kamera internetowa"
                 ],
-                correctAnswer: "Do porządkowania i grupowania plików",
-                feedback: "Folder to kontener, który pomaga utrzymać porządek w plikach. Bardzo ważna funkcja!"
+                correctAnswer: "Płyta główna (Motherboard)",
+                feedback: "Płyta główna to kręgosłup i centrum komunikacyjne całego komputera."
+            },
+            // --- URZĄDZENIA WEJŚCIA I WYJŚCIA ---
+            {
+                question: "Które z poniższych urządzeń jest urządzeniem **WEJŚCIA**?",
+                options: [
+                    "Monitor",
+                    "Klawiatura",
+                    "Drukarka",
+                    "Głośniki"
+                ],
+                correctAnswer: "Klawiatura",
+                feedback: "Klawiatura i mysz to podstawowe urządzenia WEJŚCIA, służące do wprowadzania poleceń."
             },
             {
-                question: "Co oznacza **rozszerzenie pliku** (np. `.jpg`, `.mp3`)?",
+                question: "Do jakiej grupy należy **Mikrofon**?",
                 options: [
-                    "Numer seryjny komputera",
-                    "Mówi komputerowi, jaki program ma otworzyć ten plik",
-                    "Adres WWW",
-                    "Imię twórcy pliku"
+                    "Urządzenie Wyjścia",
+                    "Urządzenie Wejścia",
+                    "Urządzenie Obliczeniowe",
+                    "Urządzenie Pamięci"
                 ],
-                correctAnswer: "Mówi komputerowi, jaki program ma otworzyć ten plik",
-                feedback: "Rozszerzenie to \u0027podpis\u0027 informujący o typie danych i sposobie otwarcia. Zgadza się!"
+                correctAnswer: "Urządzenie Wejścia",
+                feedback: "Mikrofon wprowadza Twój głos (informację) do komputera (WEJŚCIE)."
             },
             {
-                question: "Rozszerzenie **.mp4** oznacza, że masz do czynienia z jakim rodzajem pliku?",
+                question: "Które z poniższych urządzeń jest urządzeniem **WYJŚCIA**?",
                 options: [
-                    "Dokument tekstowy",
-                    "Zdjęcie",
-                    "Film wideo",
-                    "Program instalacyjny"
+                    "Mysz",
+                    "Kamera",
+                    "Projektor",
+                    "Pendrive"
                 ],
-                correctAnswer: "Film wideo",
-                feedback: "MP4 to standardowy format dla plików wideo. Świetnie!"
+                correctAnswer: "Projektor",
+                feedback: "Projektor i Drukarka to urządzenia WYJŚCIA, ponieważ prezentują informację na zewnątrz."
             },
             {
-                question: "Plik ze zdjęciem najczęściej ma rozszerzenie:",
+                question: "**Pendrive** jest urządzeniem WEJŚCIA/WYJŚCIA. Co to oznacza?",
                 options: [
-                    ".exe",
-                    ".jpg",
-                    ".xlsx",
-                    ".doc"
+                    "Że może się ładować przez USB.",
+                    "Że można na nim zapisywać i odczytywać dane (dwukierunkowy).",
+                    "Że ma przycisk do włączania i wyłączania.",
+                    "Że jest bardzo mały."
                 ],
-                correctAnswer: ".jpg",
-                feedback: "JPEG (lub JPG) to najpopularniejszy format kompresji zdjęć. Prawidłowo!"
+                correctAnswer: "Że można na nim zapisywać i odczytywać dane (dwukierunkowy).",
+                feedback: "Urządzenia WEJŚCIA/WYJŚCIA (np. pendrive, ekran dotykowy) mogą zarówno odbierać, jak i przesyłać dane."
             },
             {
-                question: "Pliki z tabelami i obliczeniami (arkusze kalkulacyjne) używają rozszerzenia:",
+                question: "Zarówno **Telefon komórkowy**, jak i **Tablet** są urządzeniami wejścia i wyjścia, ponieważ mają:",
                 options: [
-                    ".mp3",
-                    ".docx",
-                    ".xlsx",
-                    ".odt"
+                    "Dużą baterię.",
+                    "Ekran dotykowy (wejście) i głośnik/ekran (wyjście).",
+                    "Tylko możliwość dzwonienia.",
+                    "Tylko aplikacje."
                 ],
-                correctAnswer: ".xlsx",
-                feedback: "XLSX to rozszerzenie arkuszy kalkulacyjnych Microsoft Excel. Dobra robota!"
+                correctAnswer: "Ekran dotykowy (wejście) i głośnik/ekran (wyjście).",
+                feedback: "Ekran dotykowy jest jednocześnie wejściem (dotyk) i wyjściem (wyświetlanie obrazu)."
+            },
+            // --- INTERNET I SIEĆ ---
+            {
+                question: "Czym jest **Internet**?",
+                options: [
+                    "Kabel łączący dwa domy.",
+                    "Ogólnoświatowa sieć łącząca miliardy urządzeń.",
+                    "Darmowy program antywirusowy.",
+                    "Tylko jedna strona internetowa."
+                ],
+                correctAnswer: "Ogólnoświatowa sieć łącząca miliardy urządzeń.",
+                feedback: "Internet to globalna sieć komunikacyjna. Świetnie!"
             },
             {
-                question: "Plik z rozszerzeniem **.exe** to najczęściej:",
+                question: "Co opisuje termin **Wi-Fi**?",
                 options: [
-                    "Film",
-                    "Muzyka",
-                    "Program, który uruchamia jakąś aplikację",
-                    "Zwykły tekst"
+                    "Przesyłanie danych za pomocą kabla.",
+                    "Bezprzewodowy sposób przesyłania danych między komputerami za pomocą fal radiowych.",
+                    "Program do pisania dokumentów.",
+                    "Szybkość działania procesora."
                 ],
-                correctAnswer: "Program, który uruchamia jakąś aplikację",
-                feedback: ".EXE oznacza plik wykonywalny, czyli program. Otwieraj takie pliki ostrożnie!"
+                correctAnswer: "Bezprzewodowy sposób przesyłania danych między komputerami za pomocą fal radiowych.",
+                feedback: "Wi-Fi to Twoja bezprzewodowa brama do sieci."
             },
             {
-                question: "Który z tych systemów operacyjnych jest najbardziej znany z tego, że jest **darmowy** i można go modyfikować (Open Source)?",
+                question: "Która z korzyści jest **najważniejsza** podczas korzystania z Internetu?",
                 options: [
-                    "iOS",
-                    "Windows",
-                    "macOS",
-                    "Linux"
+                    "Możliwość grania w gry przez cały dzień.",
+                    "Szybkie wyszukiwanie informacji, nauka i kontakt z bliskimi.",
+                    "Oglądanie reklam.",
+                    "Pobieranie nieznanych plików."
                 ],
-                correctAnswer: "Linux",
-                feedback: "Linux jest darmowy i otwarty! To jego główna cecha."
+                correctAnswer: "Szybkie wyszukiwanie informacji, nauka i kontakt z bliskimi.",
+                feedback: "Edukacja, informacja i komunikacja to główne zalety Internetu."
             },
-            // TUTAJ MOŻESZ DODAWAĆ KOLEJNE PYTANIA! Wystarczy skopiować i zmodyfikować poniższy format.
             {
-                question: "Rozszerzenie **.mp3** oznacza, że plik zawiera...",
+                question: "Sieć, która obejmuje bardzo duży obszar, np. cały kraj lub kontynent, to:",
                 options: [
-                    "Dokument tekstowy",
-                    "Zdjęcie",
-                    "Muzykę/dźwięk",
-                    "Arkusz kalkulacyjny"
+                    "Sieć domowa",
+                    "Sieć miejska (MAN)",
+                    "Sieć ogólnoświatowa (WAN)",
+                    "Sieć osobista (PAN)"
                 ],
-                correctAnswer: "Muzykę/dźwięk",
-                feedback: "MP3 to najpopularniejszy format do przechowywania plików audio (muzyki, podcastów)."
-            }
-            // KONIEC DODAWANYCH PYTAŃ
-        ];
+                correctAnswer: "Sieć ogólnoświatowa (WAN)",
+                feedback: "WAN (Wide Area Network) łączy bardzo odległe miejsca, np. różne kraje."
+            },
 
+            // --- BEZPIECZEŃSTWO ---
+            {
+                question: "Co jest **negatywnym skutkiem** nieostrożnego korzystania z Internetu?",
+                options: [
+                    "Otrzymanie nagrody w grze.",
+                    "Możesz udostępnić poufne dane (np. adres lub hasło) lub natknąć się na złe treści.",
+                    "Komputer będzie działał szybciej.",
+                    "Łatwiejsze odrabianie lekcji."
+                ],
+                correctAnswer: "Możesz udostępnić poufne dane (np. adres lub hasło) lub natknąć się na złe treści.",
+                feedback: "Nigdy nie udostępniaj prywatnych informacji osobom, których nie znasz!"
+            },
+            {
+                question: "Jak bezpiecznie korzystać z Internetu? Co jest **najważniejszą zasadą**?",
+                options: [
+                    "Używać tego samego, prostego hasła do wszystkiego.",
+                    "Nie klikać w linki od nieznajomych i pytać rodziców, gdy coś jest niepokojące.",
+                    "Podawać swój wiek i adres na każdym forum.",
+                    "Ściągać wszystkie darmowe programy."
+                ],
+                correctAnswer: "Nie klikać w linki od nieznajomych i pytać rodziców, gdy coś jest niepokojące.",
+                feedback: "Ostrożność i rozmowa z rodzicami to najlepsza ochrona w sieci."
+            },
+            {
+                question: "Jaki jest numer **Telefonu Zaufania dla Dzieci i Młodzieży** w Polsce, jeśli potrzebujesz pomocy lub rozmowy?",
+                options: [
+                    "997",
+                    "112",
+                    "116 111",
+                    "998"
+                ],
+                correctAnswer: "116 111",
+                feedback: "Zapamiętaj: 116 111 to numer, pod którym zawsze znajdziesz anonimowe wsparcie. To bardzo ważna informacja!"
+            }
+        ];
+        
+        // Pomocnicza tablica do etykiet A, B, C, D
+        const LABELS = ['A', 'B', 'C', 'D'];
+
+        let quizData = []; // Pula pytań dla bieżącego trybu
         let currentQuestionIndex = 0;
         let score = 0;
-        let answeredQuestions = 0;
+        let finalMode = false; // Czy jest to tryb z weryfikacją na końcu
+        let userAnswers = {}; // Przechowuje odpowiedzi w trybie końcowym
 
         const quizContent = document.getElementById('quizContent');
         const resultsDiv = document.getElementById('results');
         const scoreText = document.getElementById('scoreText');
+        const modeSelectionDiv = document.getElementById('modeSelection');
+
+        // Funkcja do losowania pytań (Fisher-Yates shuffle)
+        function getShuffledQuestions(count) {
+            let array = [...ALL_QUIZ_DATA]; // Kopia pełnej puli
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array.slice(0, count);
+        }
+
+        // Funkcja rozpoczynająca quiz
+        function startQuiz(isFinalMode) {
+            finalMode = isFinalMode;
+            score = 0;
+            currentQuestionIndex = 0;
+            userAnswers = {};
+            
+            if (finalMode) {
+                // Wybierz 10 losowych pytań
+                quizData = getShuffledQuestions(10); 
+            } else {
+                // Pełna pula pytań w trybie nauki
+                quizData = ALL_QUIZ_DATA; 
+            }
+
+            modeSelectionDiv.classList.add('hidden');
+            quizContent.classList.remove('hidden');
+            resultsDiv.classList.add('hidden');
+            renderQuestion();
+        }
 
         // Funkcja do dynamicznego renderowania pytania
         function renderQuestion() {
             if (currentQuestionIndex >= quizData.length) {
-                showResults();
+                if (finalMode) {
+                    showFinalResults();
+                } else {
+                    showLearningResults();
+                }
                 return;
             }
 
             const q = quizData[currentQuestionIndex];
+            const isAnswered = userAnswers.hasOwnProperty(currentQuestionIndex);
             
-            // Usunięto kod do wyświetlania obrazka (imageHtml)
+            // Renderowanie opcji z etykietami A, B, C, D
+            const optionsHTML = q.options.map((option, index) => {
+                const isSelected = userAnswers[currentQuestionIndex] === option;
+                let classes = 'answer-option p-3 mb-2 rounded-lg border border-gray-200 text-gray-700';
 
+                // W trybie końcowym, jeśli pytanie jest już zaznaczone, oznacz wybraną opcję
+                if (finalMode && isAnswered) {
+                    classes += isSelected ? ' bg-blue-100 border-blue-500' : ' disabled';
+                }
+
+                // W trybie nauki (natychmiastowej weryfikacji) oznacz klasy poprawności/błędu
+                if (!finalMode && isAnswered) {
+                    classes += ' disabled ';
+                    if (option === q.correctAnswer) {
+                         classes += ' correct ';
+                    } else if (isSelected) {
+                        classes += ' incorrect ';
+                    }
+                }
+
+                return `
+                    <div class="${classes}"
+                        onclick="handleAnswer(event.currentTarget, ${currentQuestionIndex}, \`${option}\`)">
+                        <span class="option-label">${LABELS[index]}</span>
+                        <span>${option}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // W trybie końcowym (finalMode) ukryj przycisk "Dalej" i pole komentarza
+            const nextButtonClass = finalMode ? 'hidden' : '';
+            const feedbackClass = finalMode ? 'hidden' : 'hidden';
+            
             quizContent.innerHTML = `
                 <div id="q${currentQuestionIndex}" class="question-card p-6 rounded-xl mb-6 transition duration-300">
-                    <p class="text-xl font-semibold mb-4 text-gray-800">${currentQuestionIndex + 1}. ${q.question}</p>
-                    <div id="options${currentQuestionIndex}">
-                        ${q.options.map((option, index) => `
-                            <div class="answer-option p-3 mb-2 rounded-lg border border-gray-200 text-gray-700"
-                                onclick="checkAnswer(event.currentTarget, ${currentQuestionIndex}, \`${option}\`)">
-                                ${option}
-                            </div>
-                        `).join('')}
+                    <p class="text-xl font-semibold mb-4 text-gray-800">Pytanie ${currentQuestionIndex + 1} z ${quizData.length}:</p>
+                    <p class="text-lg font-medium mb-4 text-gray-700">${q.question}</p>
+                    <div id="options${currentQuestionIndex}" class="${finalMode && isAnswered ? 'disabled' : ''}">
+                        ${optionsHTML}
                     </div>
-                    <div id="feedback${currentQuestionIndex}" class="mt-4 p-3 hidden rounded-lg">
-                        <!-- Komunikat zwrotny pojawi się tutaj -->
+                    <div id="feedback${currentQuestionIndex}" class="mt-4 p-3 ${feedbackClass} rounded-lg">
+                        <!-- Komunikat zwrotny pojawi się tutaj w trybie nauki -->
                     </div>
-                    <!-- PRZYCISK PRZEJŚCIA DALEJ (UKRYTY) -->
-                    <div id="nextBtnContainer${currentQuestionIndex}" class="mt-4 hidden">
+                    <!-- PRZYCISK PRZEJŚCIA DALEJ -->
+                    <div id="nextBtnContainer${currentQuestionIndex}" class="mt-4 ${nextButtonClass} ${isAnswered && !finalMode ? '' : 'hidden'}">
                         <button onclick="nextQuestion()" class="w-full py-3 px-4 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition duration-150">
-                            Przejdź do następnego pytania
+                            ${currentQuestionIndex === quizData.length - 1 ? 'Zobacz Wynik Końcowy' : 'Przejdź do następnego pytania'}
                         </button>
                     </div>
                 </div>
+                ${finalMode ? `
+                    <div class="flex justify-between items-center px-2">
+                        <button onclick="prevQuestion()" id="prevBtn" class="py-2 px-4 bg-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-400 transition duration-150 shadow-md ${currentQuestionIndex === 0 ? 'opacity-50 pointer-events-none' : ''}">
+                            ← Poprzednie
+                        </button>
+                        <button onclick="nextQuestion()" id="finalNextBtn" class="py-2 px-4 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition duration-150 shadow-md">
+                            ${currentQuestionIndex === quizData.length - 1 ? 'Zakończ i Sprawdź Wynik' : 'Następne →'}
+                        </button>
+                    </div>
+                ` : ''}
             `;
-            resultsDiv.classList.add('hidden');
+            // Ustaw kolor tła dla wybranej opcji w trybie końcowym, jeśli już odpowiedziano
+            if (finalMode && isAnswered) {
+                const selectedElement = optionsDiv.querySelector(`[onclick*="handleAnswer(event.currentTarget, ${currentQuestionIndex}, '${userAnswers[currentQuestionIndex]}')"]`);
+                if (selectedElement) {
+                     // Usuwamy klasę 'disabled', żeby móc je pokolorować
+                    optionsDiv.classList.remove('disabled'); 
+                    selectedElement.classList.remove('bg-blue-100', 'border-blue-500'); // Usuń tymczasowe zaznaczenie
+                    selectedElement.classList.add('bg-yellow-100', 'border-yellow-500'); // Dodaj stałe zaznaczenie
+                    optionsDiv.classList.add('disabled'); // Zablokuj ponownie, ale z kolorem
+                }
+            }
         }
 
-        // Funkcja przechodząca do kolejnego pytania
+        // Obsługa wstecz w trybie końcowym
+        function prevQuestion() {
+            if (finalMode && currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        }
+
+        // Funkcja przechodząca do kolejnego pytania (działa dla obu trybów)
         function nextQuestion() {
             currentQuestionIndex++;
             renderQuestion();
         }
 
-        // Funkcja sprawdzająca odpowiedź NATYCHMIAST po kliknięciu
-        function checkAnswer(clickedElement, qIndex, selectedOption) {
+        // Główna funkcja obsługi odpowiedzi
+        function handleAnswer(clickedElement, qIndex, selectedOption) {
             const questionData = quizData[qIndex];
-            const optionsDiv = document.getElementById(`options${qIndex}`);
-            const feedbackDiv = document.getElementById(`feedback${qIndex}`);
-            const nextBtnContainer = document.getElementById(`nextBtnContainer${qIndex}`);
 
-            let isCorrect = selectedOption === questionData.correctAnswer;
-            
-            // 1. Zawsze pokaż pole z komentarzem zwrotnym
-            feedbackDiv.classList.remove('hidden', 'correct', 'incorrect', 'border-green-600', 'border-red-600');
-            
-            if (isCorrect) {
-                score++;
+            if (finalMode) {
+                // --- TRYB KOŃCOWEGO SPRAWDZANIA ---
+                // Zapisz odpowiedź i przejdź do następnego pytania
+                userAnswers[qIndex] = selectedOption;
                 
-                // Oznacz poprawną
-                clickedElement.classList.add('correct', 'disabled');
-                clickedElement.classList.remove('border-gray-200', 'answer-option');
-                
-                // Wyświetl pozytywny komentarz i przycisk DALEJ
-                feedbackDiv.classList.add('correct', 'border', 'border-green-600');
-                feedbackDiv.textContent = `✅ ${questionData.feedback}`;
-                
-                nextBtnContainer.classList.remove('hidden');
-
-                // Wyłącz wszystkie pozostałe opcje
-                optionsDiv.querySelectorAll('.answer-option').forEach(el => el.classList.add('disabled'));
+                // Wizualne zaznaczenie wyboru
+                const optionsDiv = document.getElementById(`options${qIndex}`);
+                optionsDiv.querySelectorAll('.answer-option').forEach(el => {
+                    el.classList.remove('bg-yellow-100', 'border-yellow-500');
+                    if(el === clickedElement) {
+                        el.classList.add('bg-yellow-100', 'border-yellow-500');
+                    }
+                });
 
             } else {
-                // To jest zła odpowiedź. Oznacz ją na czerwono i dezaktywuj tylko ją.
-                clickedElement.classList.add('incorrect', 'disabled');
-                clickedElement.classList.remove('border-gray-200', 'answer-option');
+                // --- TRYB NATYCHMIASTOWEJ WERYFIKACJI (Nauka) ---
+                userAnswers[qIndex] = selectedOption; // Zapisz dla celów uniemożliwienia ponownej odpowiedzi
+
+                const optionsDiv = document.getElementById(`options${qIndex}`);
+                const feedbackDiv = document.getElementById(`feedback${qIndex}`);
+                const nextBtnContainer = document.getElementById(`nextBtnContainer${qIndex}`);
+
+                let isCorrect = selectedOption === questionData.correctAnswer;
                 
-                // Wyświetl komunikat zachęcający do dalszego klikania
-                feedbackDiv.classList.add('incorrect', 'border', 'border-red-600');
-                feedbackDiv.textContent = `❌ Spróbuj ponownie. Ta odpowiedź była błędna.`;
-                
-                // Sprawdź, czy zostały jeszcze klikalne opcje.
-                const remainingOptions = optionsDiv.querySelectorAll('.answer-option:not(.disabled)').length;
-                
-                if (remainingOptions === 1) {
-                    // Jeśli została tylko 1 opcja (czyli jest to poprawna), oznacz ją jako poprawną,
-                    // wyświetl przycisk dalej i dodaj punkty (po drugiej próbie)
-                    const lastOption = optionsDiv.querySelector('.answer-option:not(.disabled)');
-                    
-                    lastOption.classList.add('correct', 'disabled');
-                    lastOption.classList.remove('border-gray-200');
-                    
-                    feedbackDiv.classList.remove('incorrect', 'border-red-600');
+                feedbackDiv.classList.remove('hidden');
+                optionsDiv.classList.add('disabled'); // Wyłącz wszystkie opcje po pierwszej odpowiedzi
+
+                // 1. Zaznacz poprawną odpowiedź na zielono
+                optionsDiv.querySelectorAll('.answer-option').forEach(el => {
+                    // Sprawdź, czy opcja to poprawna odpowiedź
+                    const optionText = el.querySelector('span:nth-child(2)').textContent;
+                    if (optionText === questionData.correctAnswer) {
+                        el.classList.add('correct');
+                    }
+                });
+
+                if (isCorrect) {
+                    score++;
                     feedbackDiv.classList.add('correct', 'border', 'border-green-600');
-                    feedbackDiv.textContent = `✅ Dobrze! To była ostatnia szansa. ${questionData.feedback}`;
+                    feedbackDiv.textContent = `✅ Dobrze! ${questionData.feedback}`;
+                } else {
+                    // 2. Zaznacz wybraną (błędną) opcję na czerwono
+                    clickedElement.classList.add('incorrect');
                     
-                    nextBtnContainer.classList.remove('hidden');
+                    feedbackDiv.classList.add('incorrect', 'border', 'border-red-600');
+                    feedbackDiv.textContent = `❌ To była błędna odpowiedź. Prawidłowa została oznaczona na zielono. ${questionData.feedback}`;
                 }
+
+                nextBtnContainer.classList.remove('hidden');
             }
-
-            answeredQuestions++;
         }
-
-        // Funkcja wyświetlająca końcowy wynik
-        function showResults() {
+        
+        // Funkcja do pokazywania wyników w trybie nauki (bez ponownego obliczania)
+        function showLearningResults() {
             quizContent.innerHTML = '';
             resultsDiv.classList.remove('hidden');
 
             const total = quizData.length;
-            scoreText.innerHTML = `Zdobyłeś/aś **${score}** punktów na **${total}** możliwych.`;
+            scoreText.innerHTML = `W trybie nauki zdobyłeś/aś **${score}** punktów na **${total}** możliwych.`;
             
             if (score === total) {
                 scoreText.innerHTML += `<p class="mt-2 text-green-600 font-extrabold">Brawo! Wszystkie odpowiedzi poprawne! 🌟</p>`;
             } else if (score >= total * 0.7) {
                 scoreText.innerHTML += `<p class="mt-2 text-blue-600 font-extrabold">Bardzo dobrze! Większość odpowiedzi poprawna. 💪</p>`;
             } else {
-                scoreText.innerHTML += `<p class="mt-2 text-red-600 font-extrabold">Dalej dasz radę! Zobacz, które pytania musisz jeszcze poćwiczyć.</p>`;
+                scoreText.innerHTML += `<p class="mt-2 text-red-600 font-extrabold">Dalej dasz radę! Czas na powtórkę.</p>`;
+            }
+        }
+        
+        // Funkcja do pokazywania wyników w trybie końcowym (z obliczaniem)
+        function showFinalResults() {
+            quizContent.innerHTML = '';
+            resultsDiv.classList.remove('hidden');
+            score = 0;
+
+            // Ponowne obliczanie wyniku
+            quizData.forEach((q, index) => {
+                if (userAnswers[index] === q.correctAnswer) {
+                    score++;
+                }
+            });
+
+            const total = quizData.length;
+            scoreText.innerHTML = `Twój wynik w teście 10 losowych pytań to: **${score}** punktów na **${total}** możliwych.`;
+            
+            if (score === total) {
+                scoreText.innerHTML += `<p class="mt-2 text-green-600 font-extrabold">Jesteś Mistrzem Informatyki! 🥇</p>`;
+            } else if (score >= total * 0.7) {
+                scoreText.innerHTML += `<p class="mt-2 text-blue-600 font-extrabold">Świetny wynik! Tak trzymaj. 👍</p>`;
+            } else {
+                scoreText.innerHTML += `<p class="mt-2 text-red-600 font-extrabold">Dobrze, ale następnym razem będzie lepiej! Zawsze możesz powtórzyć test.</p>`;
             }
         }
 
-        // Funkcja resetująca quiz
-        function restartQuiz() {
+        // Funkcja resetująca quiz do ekranu wyboru
+        function showModeSelection() {
+            quizContent.classList.add('hidden');
+            resultsDiv.classList.add('hidden');
+            modeSelectionDiv.classList.remove('hidden');
             currentQuestionIndex = 0;
             score = 0;
-            answeredQuestions = 0;
-            renderQuestion();
         }
 
-        // Uruchomienie quizu po załadowaniu skryptu
-        window.onload = renderQuestion;
+        // Uruchomienie ekranu wyboru po załadowaniu skryptu
+        window.onload = showModeSelection;
     </script>
 
 </body>
