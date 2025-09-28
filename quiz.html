@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Systemy Operacyjne i Pliki</title>
+    <!-- Ładowanie Tailwind CSS dla szybkiego i ładnego stylowania -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Ustawienie czcionki Inter i przyjemnego tła */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0f2fe; /* Bardzo jasny niebieski tło */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .quiz-container {
+            max-width: 600px;
+            width: 100%;
+        }
+        .question-card {
+            background-color: #ffffff;
+            border: 2px solid #0ea5e9; /* Cyjanowa ramka */
+            box-shadow: 0 15px 20px rgba(0, 0, 0, 0.1);
+        }
+        .answer-option {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .answer-option:hover:not(.disabled) {
+            background-color: #f0f9ff; /* Bardzo jasny cyjanowy hover */
+        }
+        .correct {
+            background-color: #a7f3d0; /* Zielony dla poprawnej */
+            border-color: #10b981;
+            font-weight: bold;
+        }
+        .incorrect {
+            background-color: #fecaca; /* Czerwony dla niepoprawnej */
+            border-color: #ef4444;
+        }
+        .disabled {
+            pointer-events: none;
+            opacity: 0.7; /* Lekkie przyciemnienie nieaktywnych opcji */
+        }
+        /* Usunięto styl dla .question-image */
+    </style>
+</head>
+<body>
+
+    <div id="quizApp" class="quiz-container">
+        <h1 class="text-4xl font-extrabold text-center mb-6 text-gray-800">
+            Quiz: Systemy Operacyjne i Pliki
+        </h1>
+        
+        <div id="quizContent">
+            <!-- Pytania będą renderowane tutaj przez JavaScript -->
+        </div>
+
+        <div id="results" class="hidden mt-8 p-6 bg-white rounded-xl shadow-lg border-t-4 border-blue-500">
+            <h2 class="text-2xl font-bold mb-4 text-gray-700">Twój Wynik Końcowy!</h2>
+            <p id="scoreText" class="text-xl font-medium mb-4"></p>
+            <button onclick="restartQuiz()" class="w-full py-3 px-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-150">
+                Powtórz Quiz
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Dane quizu (Pytania i Odpowiedzi) - BEZ OBRAZKÓW
+        const quizData = [
+                {
+                question: "TWOJE NOWE PYTANIE",
+                options: [
+                    "Opcja 1 (zła)",
+                    "Opcja 2 (zła)",
+                    "Opcja 3 (dobra)",
+                    "Opcja 4 (zła)"
+                ],
+                correctAnswer: "Opcja 3 (dobra)", // Upewnij się, że tekst jest IDENTYCZNY
+                feedback: "Komentarz, który wyświetli się po prawidłowej odpowiedzi."
+            },
+            {
+                question: "Który z tych systemów operacyjnych jest najczęściej używany na komputerach PC w domach i szkołach?",
+                options: [
+                    "macOS",
+                    "Android",
+                    "Windows",
+                    "Linux"
+                ],
+                correctAnswer: "Windows",
+                feedback: "Prawidłowo! Windows jest globalnie najpopularniejszy na tradycyjnych komputerach."
+            },
+            {
+                question: "Który system operacyjny znajdziesz głównie w telefonach iPhone i tabletach iPad?",
+                options: [
+                    "Android",
+                    "iOS",
+                    "Linux",
+                    "Windows"
+                ],
+                correctAnswer: "iOS",
+                feedback: "Zgadza się! iOS to system stworzony przez firmę Apple."
+            },
+            {
+                question: "Czym jest **plik** w komputerze?",
+                options: [
+                    "Mała szuflada na biurku",
+                    "Okno przeglądarki internetowej",
+                    "Pojedyncza informacja (dokument, zdjęcie, film) zapisana na dysku",
+                    "Kawałek sprzętu"
+                ],
+                correctAnswer: "Pojedyncza informacja (dokument, zdjęcie, film) zapisana na dysku",
+                feedback: "Plik to cyfrowa jednostka danych. Dobrze zapamiętane!"
+            },
+            {
+                question: "Do czego służy **folder (katalog)**?",
+                options: [
+                    "Do porządkowania i grupowania plików",
+                    "Do szybkiego pisania wiadomości",
+                    "Do oglądania filmów",
+                    "Do łączenia się z Internetem"
+                ],
+                correctAnswer: "Do porządkowania i grupowania plików",
+                feedback: "Folder to kontener, który pomaga utrzymać porządek w plikach. Bardzo ważna funkcja!"
+            },
+            {
+                question: "Co oznacza **rozszerzenie pliku** (np. `.jpg`, `.mp3`)?",
+                options: [
+                    "Numer seryjny komputera",
+                    "Mówi komputerowi, jaki program ma otworzyć ten plik",
+                    "Adres WWW",
+                    "Imię twórcy pliku"
+                ],
+                correctAnswer: "Mówi komputerowi, jaki program ma otworzyć ten plik",
+                feedback: "Rozszerzenie to \u0027podpis\u0027 informujący o typie danych i sposobie otwarcia. Zgadza się!"
+            },
+            {
+                question: "Rozszerzenie **.mp4** oznacza, że masz do czynienia z jakim rodzajem pliku?",
+                options: [
+                    "Dokument tekstowy",
+                    "Zdjęcie",
+                    "Film wideo",
+                    "Program instalacyjny"
+                ],
+                correctAnswer: "Film wideo",
+                feedback: "MP4 to standardowy format dla plików wideo. Świetnie!"
+            },
+            {
+                question: "Plik ze zdjęciem najczęściej ma rozszerzenie:",
+                options: [
+                    ".exe",
+                    ".jpg",
+                    ".xlsx",
+                    ".doc"
+                ],
+                correctAnswer: ".jpg",
+                feedback: "JPEG (lub JPG) to najpopularniejszy format kompresji zdjęć. Prawidłowo!"
+            },
+            {
+                question: "Pliki z tabelami i obliczeniami (arkusze kalkulacyjne) używają rozszerzenia:",
+                options: [
+                    ".mp3",
+                    ".docx",
+                    ".xlsx",
+                    ".odt"
+                ],
+                correctAnswer: ".xlsx",
+                feedback: "XLSX to rozszerzenie arkuszy kalkulacyjnych Microsoft Excel. Dobra robota!"
+            },
+            {
+                question: "Plik z rozszerzeniem **.exe** to najczęściej:",
+                options: [
+                    "Film",
+                    "Muzyka",
+                    "Program, który uruchamia jakąś aplikację",
+                    "Zwykły tekst"
+                ],
+                correctAnswer: "Program, który uruchamia jakąś aplikację",
+                feedback: ".EXE oznacza plik wykonywalny, czyli program. Otwieraj takie pliki ostrożnie!"
+            },
+            {
+                question: "Który z tych systemów operacyjnych jest najbardziej znany z tego, że jest **darmowy** i można go modyfikować (Open Source)?",
+                options: [
+                    "iOS",
+                    "Windows",
+                    "macOS",
+                    "Linux"
+                ],
+                correctAnswer: "Linux",
+                feedback: "Linux jest darmowy i otwarty! To jego główna cecha."
+            },
+            // TUTAJ MOŻESZ DODAWAĆ KOLEJNE PYTANIA! Wystarczy skopiować i zmodyfikować poniższy format.
+            {
+                question: "Rozszerzenie **.mp3** oznacza, że plik zawiera...",
+                options: [
+                    "Dokument tekstowy",
+                    "Zdjęcie",
+                    "Muzykę/dźwięk",
+                    "Arkusz kalkulacyjny"
+                ],
+                correctAnswer: "Muzykę/dźwięk",
+                feedback: "MP3 to najpopularniejszy format do przechowywania plików audio (muzyki, podcastów)."
+            }
+            // KONIEC DODAWANYCH PYTAŃ
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answeredQuestions = 0;
+
+        const quizContent = document.getElementById('quizContent');
+        const resultsDiv = document.getElementById('results');
+        const scoreText = document.getElementById('scoreText');
+
+        // Funkcja do dynamicznego renderowania pytania
+        function renderQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            const q = quizData[currentQuestionIndex];
+            
+            // Usunięto kod do wyświetlania obrazka (imageHtml)
+
+            quizContent.innerHTML = `
+                <div id="q${currentQuestionIndex}" class="question-card p-6 rounded-xl mb-6 transition duration-300">
+                    <p class="text-xl font-semibold mb-4 text-gray-800">${currentQuestionIndex + 1}. ${q.question}</p>
+                    <div id="options${currentQuestionIndex}">
+                        ${q.options.map((option, index) => `
+                            <div class="answer-option p-3 mb-2 rounded-lg border border-gray-200 text-gray-700"
+                                onclick="checkAnswer(event.currentTarget, ${currentQuestionIndex}, \`${option}\`)">
+                                ${option}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="feedback${currentQuestionIndex}" class="mt-4 p-3 hidden rounded-lg">
+                        <!-- Komunikat zwrotny pojawi się tutaj -->
+                    </div>
+                    <!-- PRZYCISK PRZEJŚCIA DALEJ (UKRYTY) -->
+                    <div id="nextBtnContainer${currentQuestionIndex}" class="mt-4 hidden">
+                        <button onclick="nextQuestion()" class="w-full py-3 px-4 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition duration-150">
+                            Przejdź do następnego pytania
+                        </button>
+                    </div>
+                </div>
+            `;
+            resultsDiv.classList.add('hidden');
+        }
+
+        // Funkcja przechodząca do kolejnego pytania
+        function nextQuestion() {
+            currentQuestionIndex++;
+            renderQuestion();
+        }
+
+        // Funkcja sprawdzająca odpowiedź NATYCHMIAST po kliknięciu
+        function checkAnswer(clickedElement, qIndex, selectedOption) {
+            const questionData = quizData[qIndex];
+            const optionsDiv = document.getElementById(`options${qIndex}`);
+            const feedbackDiv = document.getElementById(`feedback${qIndex}`);
+            const nextBtnContainer = document.getElementById(`nextBtnContainer${qIndex}`);
+
+            let isCorrect = selectedOption === questionData.correctAnswer;
+            
+            // 1. Zawsze pokaż pole z komentarzem zwrotnym
+            feedbackDiv.classList.remove('hidden', 'correct', 'incorrect', 'border-green-600', 'border-red-600');
+            
+            if (isCorrect) {
+                score++;
+                
+                // Oznacz poprawną
+                clickedElement.classList.add('correct', 'disabled');
+                clickedElement.classList.remove('border-gray-200', 'answer-option');
+                
+                // Wyświetl pozytywny komentarz i przycisk DALEJ
+                feedbackDiv.classList.add('correct', 'border', 'border-green-600');
+                feedbackDiv.textContent = `✅ ${questionData.feedback}`;
+                
+                nextBtnContainer.classList.remove('hidden');
+
+                // Wyłącz wszystkie pozostałe opcje
+                optionsDiv.querySelectorAll('.answer-option').forEach(el => el.classList.add('disabled'));
+
+            } else {
+                // To jest zła odpowiedź. Oznacz ją na czerwono i dezaktywuj tylko ją.
+                clickedElement.classList.add('incorrect', 'disabled');
+                clickedElement.classList.remove('border-gray-200', 'answer-option');
+                
+                // Wyświetl komunikat zachęcający do dalszego klikania
+                feedbackDiv.classList.add('incorrect', 'border', 'border-red-600');
+                feedbackDiv.textContent = `❌ Spróbuj ponownie. Ta odpowiedź była błędna.`;
+                
+                // Sprawdź, czy zostały jeszcze klikalne opcje.
+                const remainingOptions = optionsDiv.querySelectorAll('.answer-option:not(.disabled)').length;
+                
+                if (remainingOptions === 1) {
+                    // Jeśli została tylko 1 opcja (czyli jest to poprawna), oznacz ją jako poprawną,
+                    // wyświetl przycisk dalej i dodaj punkty (po drugiej próbie)
+                    const lastOption = optionsDiv.querySelector('.answer-option:not(.disabled)');
+                    
+                    lastOption.classList.add('correct', 'disabled');
+                    lastOption.classList.remove('border-gray-200');
+                    
+                    feedbackDiv.classList.remove('incorrect', 'border-red-600');
+                    feedbackDiv.classList.add('correct', 'border', 'border-green-600');
+                    feedbackDiv.textContent = `✅ Dobrze! To była ostatnia szansa. ${questionData.feedback}`;
+                    
+                    nextBtnContainer.classList.remove('hidden');
+                }
+            }
+
+            answeredQuestions++;
+        }
+
+        // Funkcja wyświetlająca końcowy wynik
+        function showResults() {
+            quizContent.innerHTML = '';
+            resultsDiv.classList.remove('hidden');
+
+            const total = quizData.length;
+            scoreText.innerHTML = `Zdobyłeś/aś **${score}** punktów na **${total}** możliwych.`;
+            
+            if (score === total) {
+                scoreText.innerHTML += `<p class="mt-2 text-green-600 font-extrabold">Brawo! Wszystkie odpowiedzi poprawne! 🌟</p>`;
+            } else if (score >= total * 0.7) {
+                scoreText.innerHTML += `<p class="mt-2 text-blue-600 font-extrabold">Bardzo dobrze! Większość odpowiedzi poprawna. 💪</p>`;
+            } else {
+                scoreText.innerHTML += `<p class="mt-2 text-red-600 font-extrabold">Dalej dasz radę! Zobacz, które pytania musisz jeszcze poćwiczyć.</p>`;
+            }
+        }
+
+        // Funkcja resetująca quiz
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            answeredQuestions = 0;
+            renderQuestion();
+        }
+
+        // Uruchomienie quizu po załadowaniu skryptu
+        window.onload = renderQuestion;
+    </script>
+
+</body>
+</html>
