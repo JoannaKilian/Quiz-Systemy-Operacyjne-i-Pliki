@@ -6,6 +6,8 @@
     <title>Informatyka klasa 4</title>
     <!-- Ładowanie Tailwind CSS dla szybkiego i ładnego stylowania -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Formatowanie Markdown -->
+    <script src=" https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js "></script>
     <style>
         /* Ustawienie czcionki Inter i przyjemnego tła */
         body {
@@ -305,6 +307,8 @@
         const scoreText = document.getElementById('scoreText');
         const modeSelectionDiv = document.getElementById('modeSelection');
 
+        const markdownRenderer = window.markdownit()
+
         // Funkcja do losowania pytań (Fisher-Yates shuffle)
         function getShuffledQuestions(count) {
             let array = [...ALL_QUIZ_DATA]; // Kopia pełnej puli
@@ -374,7 +378,7 @@
                     <div class="${classes}"
                         onclick="handleAnswer(event.currentTarget, ${currentQuestionIndex}, \`${option}\`)">
                         <span class="option-label">${LABELS[index]}</span>
-                        <span>${option}</span>
+                        <span>${markdownRenderer.renderInline(option)}</span>
                     </div>
                 `;
             }).join('');
@@ -386,7 +390,7 @@
             quizContent.innerHTML = `
                 <div id="q${currentQuestionIndex}" class="question-card p-6 rounded-xl mb-6 transition duration-300">
                     <p class="text-xl font-semibold mb-4 text-gray-800">Pytanie ${currentQuestionIndex + 1} z ${quizData.length}:</p>
-                    <p class="text-lg font-medium mb-4 text-gray-700">${q.question}</p>
+                    <p class="text-lg font-medium mb-4 text-gray-700">${markdownRenderer.render(q.question)}</p>
                     <div id="options${currentQuestionIndex}" class="${finalMode && isAnswered ? 'disabled' : ''}">
                         ${optionsHTML}
                     </div>
